@@ -1,0 +1,12 @@
+{
+  "domain": "padelradar",
+  "name": "PadelRadar",
+  "codeowners": ["@magicmarcko"],
+  "config_flow": true,
+  "documentation": "https://github.com/magicmarcko/ha-padelradar",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/magicmarcko/ha-padelradar/issues",
+  "requirements": [],
+  "version": "1.0.0"
+}

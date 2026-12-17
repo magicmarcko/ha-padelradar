@@ -1,0 +1,292 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "PadelRadar – Connect Platforms",
+        "description": "Connect your Bookaball account (works across Germany) and/or enable the Playtomic Companion App bridge.",
+        "data": {
+          "enable_bookaball": "Enable Bookaball",
+          "bookaball_provider": "Bookaball provider",
+          "custom_base_url": "Custom Bookaball URL (only for 'Custom Bookaball URL')",
+          "email": "Bookaball email address",
+          "password": "Bookaball password",
+          "enable_playtomic_bridge": "Enable Playtomic Companion App bridge",
+          "playtomic_notification_sensors": "Playtomic notification sensors (HA Android App)"
+        }
+      },
+      "geo": {
+        "title": "Area, Radius & Max Driving Time",
+        "description": "Filter padel clubs anywhere in Germany by real car driving time (via OpenStreetMap/OSRM without API key), straight-line radius, or manually.",
+        "data": {
+          "use_ha_home_location": "Use Home Assistant home location (zone.home) as origin",
+          "origin_latitude": "Origin latitude",
+          "origin_longitude": "Origin longitude",
+          "distance_filter_mode": "Distance filter",
+          "max_drive_minutes": "Max driving time (minutes)",
+          "max_radius_km": "Max straight-line radius (km)",
+          "location_selection_mode": "Location selection (Bookaball)",
+          "location_ids": "Manual locations (optional / for 'Selected only')"
+        }
+      },
+      "filters": {
+        "title": "Level, Weekdays & Times",
+        "description": "Set your player level, active weekdays, and start-time windows.",
+        "data": {
+          "player_level": "Your player level",
+          "auto_sync_level": "Automatically sync player level from Bookaball profile",
+          "match_type": "Match type",
+          "min_open_spots": "Minimum open spots",
+          "max_days_ahead": "Max days ahead (0 = all)",
+          "scan_interval_minutes": "Polling interval (minutes)",
+          "active_days": "Active weekdays",
+          "default_start_time": "Earliest start time (default)",
+          "default_end_time": "Latest start time (default)",
+          "use_per_day_times": "Enable custom times per weekday"
+        },
+        "sections": {
+          "per_day_schedule": {
+            "name": "Custom times per weekday (optional)",
+            "description": "Used when 'Enable custom times per weekday' is turned on.",
+            "data": {
+              "mon_start": "Monday from",
+              "mon_end": "Monday until",
+              "tue_start": "Tuesday from",
+              "tue_end": "Tuesday until",
+              "wed_start": "Wednesday from",
+              "wed_end": "Wednesday until",
+              "thu_start": "Thursday from",
+              "thu_end": "Thursday until",
+              "fri_start": "Friday from",
+              "fri_end": "Friday until",
+              "sat_start": "Saturday from",
+              "sat_end": "Saturday until",
+              "sun_start": "Sunday from",
+              "sun_end": "Sunday until"
+            }
+          }
+        }
+      },
+      "notifications": {
+        "title": "Push & Email Notifications",
+        "description": "Choose whether new open matches are sent via Home Assistant mobile push, email, or both.",
+        "data": {
+          "notification_mode": "Notification channel",
+          "push_targets": "Push targets (Home Assistant App)",
+          "notify_existing_on_startup": "Notify immediately for already open matching matches on startup"
+        },
+        "sections": {
+          "email_settings": {
+            "name": "Email Settings",
+            "description": "Either send directly via SMTP (e.g. Gmail App Password) or use an existing Home Assistant notify service.",
+            "data": {
+              "email_delivery_method": "Email delivery method",
+              "email_recipients": "Recipient email(s) (comma-separated)",
+              "smtp_host": "SMTP server (e.g. smtp.gmail.com)",
+              "smtp_port": "SMTP port (e.g. 587 or 465)",
+              "smtp_security": "SMTP security",
+              "smtp_username": "SMTP username",
+              "smtp_password": "SMTP password / App password",
+              "smtp_sender": "Sender email (optional)",
+              "ha_email_service": "Home Assistant email service (when using HA service)"
+            }
+          }
+        }
+      },
+      "reauth_confirm": {
+        "title": "Re-authenticate Bookaball",
+        "description": "Please enter the current password for {email}.",
+        "data": {
+          "password": "Password"
+        }
+      }
+    },
+    "error": {
+      "source_required": "Please enable at least Bookaball or the Playtomic bridge.",
+      "playtomic_sensor_required": "Please select at least one *_last_notification sensor.",
+      "custom_url_required": "Please enter a valid Bookaball URL.",
+      "credentials_required": "Please enter Bookaball email and password.",
+      "cannot_connect": "Failed to connect to Bookaball.",
+      "invalid_auth": "Invalid email or password.",
+      "unknown": "Unexpected authentication error.",
+      "location_required": "Please select at least one location.",
+      "active_days_required": "Please select at least one weekday.",
+      "push_target_required": "Please select at least one push target.",
+      "smtp_config_required": "For direct SMTP delivery, please provide at least SMTP server and recipients.",
+      "ha_email_service_required": "Please select or enter a Home Assistant email service."
+    },
+    "abort": {
+      "already_configured": "This account is already configured in PadelRadar.",
+      "reauth_successful": "Re-authentication succeeded."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Area, Driving Time, Radius & Playtomic",
+        "description": "Freely adjust origin, max driving time/radius, locations, and Playtomic sensors anytime.",
+        "data": {
+          "use_ha_home_location": "Use Home Assistant home location (zone.home) as origin",
+          "origin_latitude": "Origin latitude",
+          "origin_longitude": "Origin longitude",
+          "distance_filter_mode": "Distance filter",
+          "max_drive_minutes": "Max driving time (minutes)",
+          "max_radius_km": "Max straight-line radius (km)",
+          "location_selection_mode": "Location selection (Bookaball)",
+          "location_ids": "Manual locations (optional / for 'Selected only')",
+          "enable_playtomic_bridge": "Enable Playtomic Companion App bridge",
+          "playtomic_notification_sensors": "Playtomic notification sensors (HA Android App)"
+        }
+      },
+      "filters": {
+        "title": "Level, Weekdays & Times",
+        "description": "Adjust player level, active weekdays, and start-time windows.",
+        "data": {
+          "player_level": "Your player level",
+          "auto_sync_level": "Automatically sync player level from Bookaball profile",
+          "match_type": "Match type",
+          "min_open_spots": "Minimum open spots",
+          "max_days_ahead": "Max days ahead (0 = all)",
+          "scan_interval_minutes": "Polling interval (minutes)",
+          "active_days": "Active weekdays",
+          "default_start_time": "Earliest start time (default)",
+          "default_end_time": "Latest start time (default)",
+          "use_per_day_times": "Enable custom times per weekday"
+        },
+        "sections": {
+          "per_day_schedule": {
+            "name": "Custom times per weekday (optional)",
+            "description": "Used when 'Enable custom times per weekday' is turned on.",
+            "data": {
+              "mon_start": "Monday from",
+              "mon_end": "Monday until",
+              "tue_start": "Tuesday from",
+              "tue_end": "Tuesday until",
+              "wed_start": "Wednesday from",
+              "wed_end": "Wednesday until",
+              "thu_start": "Thursday from",
+              "thu_end": "Thursday until",
+              "fri_start": "Friday from",
+              "fri_end": "Friday until",
+              "sat_start": "Saturday from",
+              "sat_end": "Saturday until",
+              "sun_start": "Sunday from",
+              "sun_end": "Sunday until"
+            }
+          }
+        }
+      },
+      "notifications": {
+        "title": "Push & Email Notifications",
+        "description": "Adjust push targets and email delivery.",
+        "data": {
+          "notification_mode": "Notification channel",
+          "push_targets": "Push targets (Home Assistant App)",
+          "notify_existing_on_startup": "Notify immediately for already open matching matches on startup"
+        },
+        "sections": {
+          "email_settings": {
+            "name": "Email Settings",
+            "description": "Either send directly via SMTP (e.g. Gmail App Password) or use an existing Home Assistant notify service.",
+            "data": {
+              "email_delivery_method": "Email delivery method",
+              "email_recipients": "Recipient email(s) (comma-separated)",
+              "smtp_host": "SMTP server (e.g. smtp.gmail.com)",
+              "smtp_port": "SMTP port (e.g. 587 or 465)",
+              "smtp_security": "SMTP security",
+              "smtp_username": "SMTP username",
+              "smtp_password": "SMTP password / App password",
+              "smtp_sender": "Sender email (optional)",
+              "ha_email_service": "Home Assistant email service (when using HA service)"
+            }
+          }
+        }
+      }
+    },
+    "error": {
+      "location_required": "Please select at least one location.",
+      "playtomic_sensor_required": "Please select at least one *_last_notification sensor.",
+      "active_days_required": "Please select at least one weekday.",
+      "push_target_required": "Please select at least one push target.",
+      "smtp_config_required": "For direct SMTP delivery, please provide at least SMTP server and recipients.",
+      "ha_email_service_required": "Please select or enter a Home Assistant email service."
+    }
+  },
+  "selector": {
+    "bookaball_provider": {
+      "options": {
+        "thepadellersdeutschland": "The Padellers Deutschland",
+        "padelarea": "Padel Area",
+        "matchcenter": "Match Center (Filderstadt)",
+        "custom": "Custom Bookaball URL"
+      }
+    },
+    "distance_filter_mode": {
+      "options": {
+        "drive_time": "Max car driving time in minutes (OSRM)",
+        "radius_km": "Max straight-line radius in km",
+        "both": "Both (driving time AND radius)",
+        "manual_only": "No distance filter (manual selection only)"
+      }
+    },
+    "location_selection_mode": {
+      "options": {
+        "auto_nearby": "Automatically include all locations within limit",
+        "selected_only": "Only manually selected locations"
+      }
+    },
+    "match_type": {
+      "options": {
+        "all": "All (Friendly & Competitive)",
+        "competitive": "Competitive only",
+        "friendly": "Friendly only"
+      }
+    },
+    "notification_mode": {
+      "options": {
+        "push": "Push notification only (HA App)",
+        "email": "Email only",
+        "both": "Push notification & Email"
+      }
+    },
+    "email_delivery_method": {
+      "options": {
+        "smtp": "Direct via SMTP (built-in)",
+        "ha_service": "Via Home Assistant notify service"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "matching_open_matches": {
+        "name": "Matching Open Matches"
+      },
+      "nearby_clubs": {
+        "name": "Nearby Clubs"
+      },
+      "total_open_matches": {
+        "name": "All Open Matches"
+      }
+    },
+    "binary_sensor": {
+      "match_available": {
+        "name": "Matching Match Available"
+      }
+    },
+    "switch": {
+      "notifications_enabled": {
+        "name": "Notifications Enabled"
+      }
+    },
+    "button": {
+      "refresh": {
+        "name": "Check now"
+      },
+      "test_notification": {
+        "name": "Send test notification"
+      },
+      "reset_seen": {
+        "name": "Reset seen matches"
+      }
+    }
+  }
+}

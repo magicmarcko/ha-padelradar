@@ -1,0 +1,69 @@
+name: Validate PadelRadar
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.13
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Run unit tests
+        run: python -m unittest discover -s tests -v
+
+      - name: Validate JSON & translation key parity
+        run: |
+          python - << 'EOF'
+          import json
+          from pathlib import Path
+
+          root = Path(".")
+          for p in [root / "hacs.json", root / "custom_components/padelradar/manifest.json"]:
+              json.loads(p.read_text(encoding="utf-8"))
+
+          def keys(d, prefix=""):
+              out = set()
+              for k, v in d.items():
+                  path = f"{prefix}.{k}" if prefix else k
+                  out.add(path)
+                  if isinstance(v, dict):
+                      out |= keys(v, path)
+              return out
+
+          s = json.loads((root / "custom_components/padelradar/strings.json").read_text(encoding="utf-8"))
+          de = json.loads((root / "custom_components/padelradar/translations/de.json").read_text(encoding="utf-8"))
+          en = json.loads((root / "custom_components/padelradar/translations/en.json").read_text(encoding="utf-8"))
+          assert keys(s) == keys(de), f"strings vs de diff: {keys(s) ^ keys(de)}"
+          assert keys(s) == keys(en), f"strings vs en diff: {keys(s) ^ keys(en)}"
+          print(f"JSON & translation parity OK ({len(keys(s))} keys)")
+          EOF
+
+  hassfest:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Hassfest validation
+        uses: home-assistant/actions/hassfest@master
+
+  hacs:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: HACS validation
+        uses: hacs/action@main
+        with:
+          category: integration
+          ignore: brands
