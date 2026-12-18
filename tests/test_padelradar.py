@@ -260,6 +260,81 @@ class TestPadelRadarMatcher(unittest.TestCase):
         self.assertIn("ca. 11 Min. (9,2 km)", plain)
         self.assertIn("Match in Bookaball öffnen", html_body)
 
+    def test_dec25_friendly_0_to_7_match_3681065(self) -> None:
+        raw = {
+            "id": 3681065,
+            "type": "booking",
+            "startDateTime": "2026-12-25T10:00:00.000000Z",
+            "duration": 90,
+            "court": "Court 3",
+            "courtType": "Indoor",
+            "orderTotal": "€ 10,50",
+            "status": "partially_completed",
+            "inPast": False,
+            "isCancelled": False,
+            "isDisabled": False,
+            "location": {
+                "address": "Mendener Str. 4",
+                "city": "Troisdorf",
+                "name": "The Padellers Troisdorf",
+                "postcode": "53840",
+            },
+            "courts": [{"id": 759, "location_id": 131, "name": "Court 3"}],
+            "sharedPayment": {
+                "invites": [],
+                "isOpenMatch": True,
+                "payments": [
+                    {
+                        "name": "Lena Semertzidis",
+                        "paid": 1,
+                        "userId": 479242,
+                        "userRating": {"bb": {"rating": 1.5, "verified": False}},
+                    },
+                    {
+                        "name": "Uwe Kelzenberg",
+                        "paid": 1,
+                        "userId": 495292,
+                        "userRating": {"bb": {"rating": 1, "verified": False}},
+                    },
+                ],
+                "splitBy": 4,
+            },
+            "ratingRestriction": {
+                "matchType": "friendly",
+                "maxRating": 7,
+                "minRating": 0,
+                "ratingStep": 0.5,
+            },
+        }
+        m = matcher.parse_bookaball_match(raw, BASE_URL, tz_name=CET)
+        assert m is not None
+        m = matcher.with_distance(
+            m,
+            geo.ClubDistance(
+                lat=50.8105,
+                lon=7.1363,
+                air_km=1.3,
+                drive_minutes=3.9,
+                drive_road_km=2.3,
+                is_estimated=False,
+            ),
+        )
+        self.assertEqual(m.open_spots, 2)
+        self.assertEqual(m.min_rating, 0.0)
+        self.assertEqual(m.max_rating, 7.0)
+        self.assertEqual(m.local_start.hour, 11)
+        self.assertEqual(m.local_start.minute, 0)
+
+        cfg = matcher.FilterConfig(
+            location_selection_mode="auto_nearby",
+            distance_filter_mode="drive_time",
+            max_drive_minutes=20.0,
+            player_level=1.0,
+            default_start_time="10:30:00",
+            default_end_time="23:59:00",
+        )
+        self.assertTrue(matcher.matches_filter(m, cfg, NOW_UTC))
+
 
 if __name__ == "__main__":
     unittest.main()

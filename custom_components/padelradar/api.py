@@ -50,6 +50,7 @@ class BookaballApiClient:
         self._session: aiohttp.ClientSession | None = None
         self._meta_csrf_token: str | None = None
         self._logged_in = False
+        self._cached_locations: dict[str, str] | None = None
 
     @property
     def base_url(self) -> str:
@@ -219,6 +220,8 @@ class BookaballApiClient:
                     locations[str(item["id"])] = str(
                         item.get("name") or f"Standort {item['id']}"
                     )
+        if locations:
+            self._cached_locations = locations
         return locations
 
     async def async_get_user_rating(self) -> float | None:
@@ -237,18 +240,24 @@ class BookaballApiClient:
     async def async_get_open_matches(
         self, location_ids: list[str]
     ) -> list[dict[str, Any]]:
-        """Fetch open matches (all locations when location_ids is empty, else filtered)."""
-        all_items: list[dict[str, Any]] = []
-        filter_loc = ",".join(location_ids) if location_ids else ""
+        """Fetch open matches for the given location IDs (never omit filter[location_id])."""
+        clean_ids = [str(x).strip() for x in location_ids if str(x).strip()]
+        if not clean_ids:
+            locs = self._cached_locations or await self.async_get_locations()
+            clean_ids = list(locs.keys())
+            if not clean_ids:
+                return []
 
-        for page in range(1, 6):
+        all_items: list[dict[str, Any]] = []
+        filter_loc = ",".join(clean_ids)
+
+        for page in range(1, 11):
             params: dict[str, str] = {
                 "sort": "start_time",
                 "page": str(page),
                 "per_page": "50",
+                "filter[location_id]": filter_loc,
             }
-            if filter_loc:
-                params["filter[location_id]"] = filter_loc
 
             payload = await self._async_get_json("/api/open-matches", params=params)
             if not isinstance(payload, dict):

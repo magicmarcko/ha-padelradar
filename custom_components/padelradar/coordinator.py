@@ -425,32 +425,77 @@ class PadelRadarCoordinator(DataUpdateCoordinator[PadelRadarCoordinatorData]):
             settings.get(CONF_LOCATION_SELECTION_MODE, LOCATION_MODE_AUTO_NEARBY)
         )
 
-        if self.client is not None and settings.get(CONF_ENABLE_BOOKABALL, True):
+        geo_client = await self._async_get_geo_client()
+        http_session = self._get_http_session()
+        origin = resolve_origin(self.hass, settings)
+
+        bookaball_enabled = self.client is not None and settings.get(
+            CONF_ENABLE_BOOKABALL, True
+        )
+        if bookaball_enabled:
+            assert self.client is not None
             try:
                 if settings.get(CONF_AUTO_SYNC_LEVEL, False):
                     remote_rating = await self.client.async_get_user_rating()
                     if remote_rating is not None:
                         player_level = remote_rating
-
-                query_locs = (
-                    location_ids
-                    if selection_mode == "selected_only" and location_ids
-                    else []
-                )
-                raw_matches = await self.client.async_get_open_matches(query_locs)
+                if not loc_names_map:
+                    loc_names_map = await self.client.async_get_locations()
             except BookaballAuthError as err:
                 raise ConfigEntryAuthFailed(str(err)) from err
             except BookaballConnectionError as err:
                 raise UpdateFailed(str(err)) from err
 
         filter_cfg = build_filter_config(settings, player_level_override=player_level)
-        geo_client = await self._async_get_geo_client()
-        http_session = self._get_http_session()
-        origin = resolve_origin(self.hass, settings)
 
-        # Parse Bookaball matches & collect unique clubs for geo/OSRM resolution
+        # Geocode & resolve OSRM distances for all known configured locations first
+        club_meta: dict[str, tuple[str, str, str, str]] = {
+            lid: (lname, "", "", "") for lid, lname in loc_names_map.items()
+        }
+        club_coords: dict[str, tuple[float, float]] = {}
+        for club_key, (cname, street, postcode, city) in club_meta.items():
+            coords = await geo_client.async_geocode_club(
+                http_session, cname, street=street, postcode=postcode, city=city
+            )
+            if coords is not None:
+                club_coords[club_key] = coords
+
+        dist_map = await geo_client.async_resolve_distances(
+            http_session, origin, club_coords
+        )
+
+        if bookaball_enabled:
+            assert self.client is not None
+            if selection_mode == "selected_only" and location_ids:
+                query_locs = location_ids
+            elif loc_names_map:
+                query_locs = [
+                    lid
+                    for lid in loc_names_map
+                    if passes_distance_filter(
+                        dist_map.get(lid),
+                        mode=filter_cfg.distance_filter_mode,
+                        max_drive_minutes=filter_cfg.max_drive_minutes,
+                        max_radius_km=filter_cfg.max_radius_km,
+                        allow_unknown=True,
+                    )
+                ]
+            else:
+                query_locs = []
+
+            if loc_names_map and not query_locs:
+                raw_matches = []
+            else:
+                try:
+                    raw_matches = await self.client.async_get_open_matches(query_locs)
+                except BookaballAuthError as err:
+                    raise ConfigEntryAuthFailed(str(err)) from err
+                except BookaballConnectionError as err:
+                    raise UpdateFailed(str(err)) from err
+
+        # Parse Bookaball matches & resolve any clubs not yet in dist_map
         parsed_bb: list[ParsedMatch] = []
-        club_meta: dict[str, tuple[str, str, str, str]] = {}
+        extra_coords: dict[str, tuple[float, float]] = {}
         fallback_loc = location_ids[0] if len(location_ids) == 1 else None
 
         for raw in raw_matches:
@@ -471,23 +516,23 @@ class PadelRadarCoordinator(DataUpdateCoordinator[PadelRadarCoordinatorData]):
                     parsed.postcode,
                     parsed.city,
                 )
+            if club_key not in dist_map and club_key not in extra_coords:
+                coords = await geo_client.async_geocode_club(
+                    http_session,
+                    parsed.location_name,
+                    street=parsed.street,
+                    postcode=parsed.postcode,
+                    city=parsed.city,
+                )
+                if coords is not None:
+                    extra_coords[club_key] = coords
 
-        # Also include known configured locations in club_meta for nearby_clubs sensor
-        for lid, lname in loc_names_map.items():
-            if lid not in club_meta:
-                club_meta[lid] = (lname, "", "", "")
-
-        club_coords: dict[str, tuple[float, float]] = {}
-        for club_key, (cname, street, postcode, city) in club_meta.items():
-            coords = await geo_client.async_geocode_club(
-                http_session, cname, street=street, postcode=postcode, city=city
+        if extra_coords:
+            dist_map.update(
+                await geo_client.async_resolve_distances(
+                    http_session, origin, extra_coords
+                )
             )
-            if coords is not None:
-                club_coords[club_key] = coords
-
-        dist_map = await geo_client.async_resolve_distances(
-            http_session, origin, club_coords
-        )
         await self._async_save_geo_cache_if_dirty()
 
         enriched_bb: list[ParsedMatch] = []
